@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Whispervault: The Glass Conservatory</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <!-- Main 3D First-Person Viewport -->
+    <canvas id="viewport" width="960" height="540" aria-label="Whispervault 3D Game Viewport"></canvas>
+
+    <!-- Damage / Spore / Threat Vignette -->
+    <div id="vignette-overlay"></div>
+
+    <!-- Top-Left: Score, Sector & Difficulty -->
+    <header id="hud-top-left" class="hud-panel">
+      <div class="stat-row">
+        <span class="stat-label">SCORE</span>
+        <span id="hud-score" class="stat-value accent">0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">BEST</span>
+        <span id="hud-best" class="stat-value">0</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">SECTOR</span>
+        <span id="hud-sector" class="stat-value">1</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">RELICS</span>
+        <span id="hud-relics" class="stat-value">0 / 4</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">KEYS</span>
+        <span id="hud-keys" class="stat-value">0</span>
+      </div>
+    </header>
+
+    <!-- Top-Right: Acoustic Minimap Radar -->
+    <aside id="hud-top-right" class="hud-panel radar-panel">
+      <div class="radar-header">
+        <span class="stat-label">ACOUSTIC RADAR</span>
+        <span id="hud-threat-badge" class="badge calm">CALM</span>
+      </div>
+      <canvas id="radar" width="164" height="164"></canvas>
+      <div class="radar-legend">
+        <span class="leg"><i class="dot player"></i>You</span>
+        <span class="leg"><i class="dot relic"></i>Relic</span>
+        <span class="leg"><i class="dot warden"></i>Warden</span>
+        <span class="leg"><i class="dot exit"></i>Gate</span>
+      </div>
+    </aside>
+
+    <!-- Center Reticle & Interact Prompt -->
+    <div id="reticle-wrap">
+      <div id="reticle" class="reticle"></div>
+      <div id="interact-prompt" class="interact-prompt hidden"></div>
+      <div id="status-toast" class="status-toast hidden"></div>
+    </div>
+
+    <!-- Bottom-Left: Vitality, Stamina, Breath, Noise, Pulse -->
+    <section id="hud-bottom-left" class="hud-panel bars-panel">
+      <div class="bar-group">
+        <div class="bar-label"><span>INTEGRITY</span><span id="hud-hp-text">3 / 3</span></div>
+        <div class="bar-track"><div id="bar-hp" class="bar-fill hp"></div></div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-label"><span>STAMINA (SHIFT)</span><span id="hud-stamina-text">100%</span></div>
+        <div class="bar-track"><div id="bar-stamina" class="bar-fill stamina"></div></div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-label"><span>BREATH (SPACE)</span><span id="hud-breath-text">100%</span></div>
+        <div class="bar-track"><div id="bar-breath" class="bar-fill breath"></div></div>
+      </div>
+      <div class="bar-group">
+        <div class="bar-label"><span>NOISE OUTPUT</span><span id="hud-noise-text">SILENT</span></div>
+        <div class="bar-track"><div id="bar-noise" class="bar-fill noise"></div></div>
+      </div>
+    </section>
+
+    <!-- Bottom-Right: Posture, Pulse Fork Charge & Controls Hint -->
+    <section id="hud-bottom-right" class="hud-panel posture-panel">
+      <div class="pill-row">
+        <span id="pill-posture" class="state-pill">STANDING</span>
+        <span id="pill-breath" class="state-pill">BREATHING</span>
+        <span id="pill-hidden" class="state-pill hidden">CONCEALED</span>
+      </div>
+      <div class="bar-group">
+        <div class="bar-label"><span>RESONANCE PULSE (F / CLICK)</span><span id="hud-pulse-text">READY</span></div>
+        <div class="bar-track"><div id="bar-pulse" class="bar-fill pulse"></div></div>
+      </div>
+      <div class="mini-controls">
+        WASD Move · Mouse/←→ Look · Shift Sprint · C Crouch · Space Hold Breath · E Interact · <button id="btn-mute" class="inline-btn" type="button">Audio: ON</button>
+      </div>
+    </section>
+
+    <!-- Start / Title Screen Overlay -->
+    <div id="overlay-start" class="modal-backdrop">
+      <div class="modal-card">
+        <div class="eyebrow">ORIGINAL FIRST-PERSON STEALTH SURVIVAL</div>
+        <h1>WHISPERVAULT</h1>
+        <p class="subtitle">The Glass Conservatory</p>
+        <p class="desc">
+          Explore the sunken crystal conservatory as acoustic cartographer <strong>Lyra Vance</strong>.
+          Gather Echo Relics to unseal each Sector Gate, duck beneath low crystal beams, latch doors behind you,
+          conceal yourself inside resonance pods, and hold your breath through spore vents to evade blind
+          <strong>Echo-Wardens</strong>.
+        </p>
+
+        <div class="difficulty-picker">
+          <span class="picker-label">DIFFICULTY</span>
+          <div class="diff-buttons" role="group" aria-label="Select Difficulty">
+            <button class="diff-btn" data-diff="safe" type="button">Safe</button>
+            <button class="diff-btn" data-diff="easy" type="button">Easy</button>
+            <button class="diff-btn active" data-diff="normal" type="button">Normal</button>
+            <button class="diff-btn" data-diff="hard" type="button">Hard</button>
+          </div>
+        </div>
+
+        <div class="controls-grid">
+          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</div>
+          <div><kbd>Mouse</kbd> / <kbd>←</kbd><kbd>→</kbd> Look</div>
+          <div><kbd>Shift</kbd> Sprint (Loud)</div>
+          <div><kbd>C</kbd> Crouch (Low / Quiet)</div>
+          <div><kbd>Space</kbd> Hold Breath</div>
+          <div><kbd>E</kbd> Doors / Pods / Relics</div>
+          <div><kbd>F</kbd> / <kbd>Click</kbd> Sonic Stun Pulse</div>
+          <div><kbd>P</kbd> Pause · <kbd>R</kbd> Restart</div>
+        </div>
+
+        <button id="btn-start" class="primary-btn" type="button">ENTER CONSERVATORY</button>
+      </div>
+    </div>
+
+    <!-- Pause Overlay -->
+    <div id="overlay-pause" class="modal-backdrop hidden">
+      <div class="modal-card compact">
+        <div class="eyebrow">SIMULATION PAUSED</div>
+        <h2>PAUSED</h2>
+        <p class="desc">Click Resume to lock cursor and continue navigating the conservatory.</p>
+        <div class="action-row">
+          <button id="btn-resume" class="primary-btn" type="button">RESUME</button>
+          <button id="btn-restart-pause" class="secondary-btn" type="button">RESTART RUN</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over / Performance Grade Overlay -->
+    <div id="overlay-gameover" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="eyebrow">RUN TERMINATED</div>
+        <h2>ECHOES SILENCED</h2>
+        <div class="grade-banner">
+          <div class="grade-box">
+            <span class="grade-label">GRADE</span>
+            <span id="over-grade" class="grade-letter">B</span>
+          </div>
+          <div class="grade-meta">
+            <div><span class="stat-label">FINAL SCORE</span> <strong id="over-score" class="accent">0</strong></div>
+            <div><span class="stat-label">BEST SCORE</span> <strong id="over-best">0</strong></div>
+            <div id="over-new-best" class="new-best hidden">NEW PERSONAL RECORD!</div>
+          </div>
+        </div>
+
+        <div class="results-grid">
+          <div class="res-item"><span>Sectors Cleared</span><strong id="over-sectors">0</strong></div>
+          <div class="res-item"><span>Relics Recovered</span><strong id="over-relics">0</strong></div>
+          <div class="res-item"><span>Time Survived</span><strong id="over-time">0:00</strong></div>
+          <div class="res-item"><span>Wardens Stunned</span><strong id="over-stuns">0</strong></div>
+          <div class="res-item"><span>Hits Received</span><strong id="over-hits">0</strong></div>
+          <div class="res-item"><span>Difficulty</span><strong id="over-diff">Normal</strong></div>
+        </div>
+
+        <div class="action-row">
+          <button id="btn-restart" class="primary-btn" type="button">RESTART (R)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
